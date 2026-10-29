@@ -39,7 +39,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public NumberParameter InstrumentTempoParameter { get; }
     public IReadOnlyList<InstrumentDefinition> Instruments => InstrumentCatalog.All;
     public bool IsInstrument => Current.Instrument is not null;
-    public bool IsSynthesis => !IsInstrument;
+    public bool IsMusic => Current.Music is not null;
+    public bool IsSynthesis => !IsInstrument && !IsMusic;
+    public NumberParameter MusicTempoParameter { get; }
+    public int MusicKey { get => Current.Music?.Key ?? 2; set { if (value >= 0) ChangeMusic(m => m with { Key = value }); } }
+    public int MusicTempo { get => Current.Music?.Tempo ?? 80; set => ChangeMusic(m => m with { Tempo = value }); }
+    private void ChangeMusic(Func<MusicSettings, MusicSettings> change)
+    {
+        if (Current.Music is null || IsRefreshingEditors) return;
+        EndGesture();
+        try { Apply(Current with { Music = change(Current.Music) }); }
+        catch (InvalidDataException ex) { throw new ArgumentException(ex.Message, ex); }
+    }
     public bool IsPitchedInstrument => Current.Instrument?.Voices.Any(v => v.Enabled && !InstrumentCatalog.Get(v.Id).IsDrum) == true;
     public bool IsInstrumentPhrase => Current.Instrument?.Mode == InstrumentMode.Phrase;
     public InstrumentDefinition SelectedInstrument
@@ -50,7 +61,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (value is null || value.Id == Current.Instrument?.Id) return;
             EndGesture();
             var next = SoundCatalog.Create("instrument-" + value.Id);
-            Apply(next with { SampleRate = SampleRate, Channels = Channels, Normalize = Normalize, OutputDb = Current.OutputDb });
+            LoadStartingRecipe(next with { SampleRate = SampleRate, Channels = Channels, Normalize = Normalize });
         }
     }
     public InstrumentStyle[] InstrumentStyles => SelectedInstrument.Styles;
@@ -170,9 +181,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             P(name, concept, unit, min, max, step, help, r => read(r.Effects), (r,v) => r with { Effects = write(r.Effects, v) }, bounds);
         InstrumentTempoParameter = new("Tempo", "BPM", 40, 200, 1, "Phrase tempo, from 40 to 200 beats per minute.",
             () => InstrumentTempo, v => InstrumentTempo = (int)Math.Round(v), concept: SoundConcept.Timing, isRefreshing: () => IsRefreshingEditors);
+        MusicTempoParameter = new("Tempo", "BPM", 72, 200, 1, "Eight-bar music tempo, from 72 to 200 BPM.",
+            () => MusicTempo, v => MusicTempo = (int)Math.Round(v), concept: SoundConcept.Timing, isRefreshing: () => IsRefreshingEditors);
         SimpleParameters = new NumberParameter[]
         {
-            P("Duration", SoundConcept.Timing, "s", .03, 30, .01, "Total file length. Instruments reserve their release tail; phrase loops have a fixed two-bar length.", r => r.DurationSeconds, (r,v) => r with { DurationSeconds = v }, DurationBounds),
+            P("Duration", SoundConcept.Timing, "s", .03, 30, .01, "Total file length. Instruments reserve their release tail. Instrument phrase loops use two bars; music follows its eight-bar score and includes release tails when not looping.", r => r.DurationSeconds, (r,v) => r with { DurationSeconds = v }, DurationBounds),
             P("Pitch", SoundConcept.Pitch, "st", -36, 36, .5, "Transpose every layer. Acoustic limits account for all phrase notes and vibrato.", r => r.PitchSemitones, (r,v) => r with { PitchSemitones = v }, PitchBounds),
             E("Brightness", SoundConcept.Timbre, "Hz", 40, 20000, 10, "Low-pass cutoff. Lower values make the sound darker.", e => e.LowPassHz, (e,v) => e with { LowPassHz = v }),
             P("Noise amount", SoundConcept.Timbre, "", 0, 1, .01, "Controls noise layers and adds texture to tonal layers. Zero mutes noise sources.", r => r.NoiseAmount, (r,v) => r with { NoiseAmount = v }),
@@ -212,6 +225,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SaveRecipeCommand = new UiCommand(() => Handle(SaveRecipe));
         OpenRecipeCommand = new UiCommand(() => Handle(OpenRecipe));
         ExportCommand = new AsyncUiCommand(ExportAsync, ShowError, () => !disposed && sound is not null && !rendering);
+        foreach (var parameter in AllParameters()) parameter.BeforeReset = EndGesture;
+        CaptureStartingValues();
         audio.Stopped += OnAudioStopped;
         ReadSettings();
         FilterProfiles();
@@ -234,6 +249,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public Task InitializeAsync() => RenderAsync();
     private (double Minimum, double Maximum) DurationBounds()
     {
+        if (Current.Music is not null)
+        {
+            double duration = MusicCatalog.Duration(Current.Music, Current.Loop);
+            return (duration, duration);
+        }
         if (Current.Instrument is null) return (.03, 30);
         if (Current.Loop && Current.Instrument.Mode == InstrumentMode.Phrase)
         {
@@ -303,15 +323,33 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         return Current with { Instrument = instrument with { Voices = voices }, ConfigurationId = "instrument-" + voices[0].Id };
     }
 
-    private void LoadProfile(SoundProfile value) => Apply(SoundCatalog.Create(value.Id) with
+    private void LoadProfile(SoundProfile value) => LoadStartingRecipe(SoundCatalog.Create(value.Id) with
     {
         SampleRate = Current.SampleRate, Channels = Current.Channels,
-        Normalize = Current.Normalize, OutputDb = Current.OutputDb
+        Normalize = Current.Normalize
     });
+
+    private IEnumerable<NumberParameter> AllParameters() => SimpleParameters.Concat(EffectGroups.SelectMany(g => g.Parameters))
+        .Concat(Layers.SelectMany(l => l.Parameters)).Concat(InstrumentVoices.SelectMany(v => v.Parameters))
+        .Append(InstrumentTempoParameter).Append(MusicTempoParameter);
+    private void CaptureStartingValues()
+    {
+        foreach (var parameter in AllParameters()) parameter.CaptureStartingValue();
+        CommandManager.InvalidateRequerySuggested();
+    }
+    /// <summary>Load a preset or opened recipe and establish the slider reset baseline.</summary>
+    public void LoadStartingRecipe(SoundRecipe next)
+    {
+        RecipeValidator.Validate(next);
+        EndGesture();
+        Apply(next);
+        CaptureStartingValues();
+    }
 
     private void Apply(SoundRecipe next, bool recordHistory = true)
     {
         if (disposed) return;
+        if (next.Music is not null) next = next with { DurationSeconds = MusicCatalog.Duration(next.Music, next.Loop) };
         if (next.Instrument is not null && !next.Loop)
             next = next with { DurationSeconds = Math.Max(next.DurationSeconds, InstrumentCatalog.RequiredDuration(next.Instrument)) };
         if (next.Instrument?.Mode == InstrumentMode.Phrase && next.Loop)
@@ -332,11 +370,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         try
         {
             foreach (var property in new[] { nameof(SelectedCategory), nameof(SelectedProfile), nameof(ProfileDescription), nameof(RecipeName), nameof(Seed), nameof(Loop), nameof(Normalize), nameof(SampleRate), nameof(Channels) }) Notify(property);
-            foreach (var property in new[] { nameof(IsInstrument), nameof(IsSynthesis), nameof(IsPitchedInstrument), nameof(IsInstrumentPhrase),
+            foreach (var property in new[] { nameof(IsMusic), nameof(MusicKey), nameof(MusicTempo), nameof(IsInstrument), nameof(IsSynthesis), nameof(IsPitchedInstrument), nameof(IsInstrumentPhrase),
                 nameof(SelectedInstrument), nameof(InstrumentStyles), nameof(InstrumentPhrases), nameof(InstrumentStyle), nameof(InstrumentMode),
                 nameof(InstrumentPhrase), nameof(InstrumentScale), nameof(InstrumentKey), nameof(InstrumentOctave), nameof(InstrumentTempo), nameof(InstrumentHelp) }) Notify(property);
             foreach (var p in SimpleParameters.Concat(EffectGroups.SelectMany(g => g.Parameters))) p.Refresh();
             InstrumentTempoParameter.Refresh();
+            MusicTempoParameter.Refresh();
             foreach (var l in Layers) l.Refresh();
             foreach (var voice in InstrumentVoices) voice.Refresh();
             FilterProfiles();
@@ -424,7 +463,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (new FileInfo(dialog.FileName).Length > 256 * 1024) throw new InvalidDataException("Recipe is too large (maximum 256 KB).");
         var next = RecipeFile.Deserialize(File.ReadAllText(dialog.FileName));
         search = ""; Notify(nameof(SearchText));
-        Apply(next);
+        LoadStartingRecipe(next);
     }
 
     private async Task ExportAsync()

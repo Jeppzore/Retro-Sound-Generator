@@ -17,13 +17,13 @@ The charcoal interface uses subtle texture around solid editing surfaces. A labe
 
 Numeric controls carry matching row markers and concept names in their help tooltips. Brightness and Low-pass cutoff share a color because they edit the same setting. Error messages and invalid fields use red; clipping warnings use yellow. Labels and warning text retain meaning without color. Windows High Contrast uses the system palette instead of decorative colors and texture. File dialogs and the window frame follow Windows settings.
 
-Version 1.2.1 preserves the three-column workflow, shortcuts, preview, synthesis, and WAV export behavior. New recipes use schema version 2; version 1 recipes open automatically.
+The editor preserves the three-column workflow, shortcuts, preview, synthesis, and WAV export behavior. The current source adds combat and movement effects, composed medieval music, −6 dB preset defaults, and per-slider reset controls. New recipes use schema version 3; versions 1 and 2 open automatically.
 
 A presentation bug found during accessibility testing was fixed: instrument labels now tolerate an empty binding value while WPF tears down or rebuilds a control template.
 
 ## Medieval instruments
 
-Choose **Instruments · Medieval** in the category list, then select guitar, lute, harp, hammered dulcimer, recorder, fiddle, or frame drum. Every instrument has a distinct **Retro** synthesized voice. Harp, recorder, fiddle, and frame drum also offer **Acoustic** playback using bundled recordings. Guitar, lute, and dulcimer remain Retro-only; other instruments' recordings are never substituted.
+Choose **Instruments · Medieval** in the category list, then select guitar, lute, harp, hammered dulcimer, recorder, fiddle, organ, or frame drum. Every instrument has a distinct **Retro** synthesized voice. Harp, recorder, fiddle, and frame drum also offer **Acoustic** playback using bundled recordings. Guitar, lute, and dulcimer remain Retro-only; other instruments' recordings are never substituted.
 
 Choose **Single note / hit** or **Phrase**. Phrases last two bars in 4/4: ascending/descending arpeggios for plucked strings, strummed chords for guitar/lute, modal melodies for recorder/fiddle, and march/dance rhythms for frame drum. Set key, scale (major, natural minor, Dorian, or Mixolydian), octave 3–5, and tempo 40–200 BPM. Defaults are D Dorian, octave 4, 90 BPM. Single-note mode plays the key's root; pitch and scale controls do not affect drum patterns.
 
@@ -50,7 +50,7 @@ In VS Code, install the recommended C# extensions, open this folder, and press *
 
 ## Create a sound
 
-1. Select a category and starting configuration, or search across all 33 configurations.
+1. Select a category and starting configuration, or search across all 47 configurations.
 2. Press **Randomize** for a new variation in that configuration. It keeps the category, loop mode, sample rate, channels, normalization setting, and output level.
 3. Press **Play**, then adjust Duration, Pitch, Brightness, Noise amount, and Output level. Nothing plays automatically. Changing settings stops the previous preview.
 4. Use the expanded layer and effect panels for more control. Sliders have numeric fields beside them; hover for explanations. Numeric fields commit when focus leaves them. Invalid input has a red border and an explanatory tooltip; the previous valid setting remains in use.
@@ -65,21 +65,34 @@ Rapid edits cancel obsolete background renders cleanly without throwing cancella
 | Category | Starting configurations |
 | --- | --- |
 | Loot and rewards | Material clink; Rare reward shimmer |
-| Combat feedback | Weapon whoosh; Layered impact |
+| Combat feedback | Weapon whoosh; Layered impact; Sword swing; Club swing; Axe swing; Player taking damage; Poison damage; Electricity damage; Burn damage; Frost damage |
 | Power attacks and boons | Electric burst; Charge and release |
-| Enemy telegraphs | Warning pulse; Rising spell charge |
+| Enemy telegraphs | Warning pulse; Rising spell charge; Slime squelch |
 | Corruption and run phases | Ominous transition; Cleansing resolution |
 | Weather and environment | Rain texture loop; Dark drone loop |
-| Teleporters and traversal | Teleporter idle loop; Displacement and arrival |
+| Teleporters and traversal | Teleporter idle loop; Displacement and arrival; Player footstep; Small enemy footstep |
 | NPCs, dialogue and quests | Dialogue tick; Quest completion |
 | Profession audio | Forge strike; Bubbling loop |
 | Trading and crafting | Transaction chime; Crafting reveal |
 | Inventory and equipment | Equipment movement; Slot click |
 | UI and menus | Confirmation; Rejection |
 | World interactions | Chest opening; Mineral break |
-| Instruments · Medieval | Guitar; Lute; Harp; Hammered dulcimer; Recorder; Fiddle; Frame drum |
+| Instruments · Medieval | Guitar; Lute; Harp; Hammered dulcimer; Recorder; Fiddle; Organ; Frame drum |
+| Music · Medieval | Soothing medieval; Medieval church |
 
 The Nightmares Sound Design Audit inspired the original effects categories. Those configurations remain stylized procedural interpretations; the new Instruments category also includes acoustic recordings.
+
+## Music and slider resets
+
+**Music · Medieval** offers two eight-bar background loops. **Soothing medieval** starts in D Dorian at 80 BPM (24 seconds), blending harp, lute, and recorder. **Medieval church** starts in D Dorian at 72 BPM (about 26.67 seconds), with synthesized organ-like melody, harmony, bass, and spacious echoes. Both scores develop in their second half and return to the opening. The organ is also available as a Retro instrument.
+
+Set music key and tempo (72–200 BPM); instrument roles and Dorian mode are fixed. Shared pitch, noise, effects, normalization, output format, and gain remain editable. Duration follows the score and cannot be edited directly. With Seamless loop disabled, the file includes the release tail, up to 30 seconds. Randomize varies attack texture and brightness while preserving the score, key, tempo, and gain. Preview, waveform, and WAV export use the same PCM buffer.
+
+Every preset selection starts Output level at **−6 dB**. Randomize keeps your current gain, and opening a saved recipe keeps its stored gain. Older recipes retain their original gain, including their legacy 0 dB default when no gain was saved.
+
+Each slider shows a **↶ reset button** after its value changes, including edits made in the numeric field. It restores that parameter's value from when you selected the preset or opened the recipe. Randomize and saving do not replace these starting values. Reset is one undoable edit; undo and redo preserve the starting values. If another setting makes the original value unavailable (for example, acoustic pitch limits), the button stays visible but disabled; its tooltip explains why. Switching presets or opening another recipe establishes new starting values.
+
+New effects are single events for game-triggered playback. Player footsteps have a muted hard-surface character; small enemy footsteps are lighter and shorter. Slime squelch is a movement sound. Use Randomize to create related variations, then export each desired WAV through the normal workflow.
 
 ## Sound controls
 
@@ -88,7 +101,7 @@ The Nightmares Sound Design Audit inspired the original effects categories. Thos
 - Simple Pitch transposes all layers. Noise amount controls noise-layer volume and blends texture into tonal layers. Brightness and detailed Low-pass cutoff edit the same setting.
 - Effects: low/high-pass filtering, vibrato, tremolo, saturation, 4–16-bit reduction, and feedback delay. Bit reduction is an effect; WAV export remains 16-bit.
 - Duration is the complete file length, from **0.03 to 30 seconds**, including release and echoes. Envelopes scale to fit short notes. Layers starting beyond the duration are silent; long effect tails are bounded by the duration.
-- Normalization sets the signal peak to **−1 dBFS**, then applies Output level (default 0 dB). Positive output gain can still clip. A warning appears when samples need limiting; reduce Output level if shown. Preview volume also depends on your Windows output device and system volume.
+- Normalization sets the signal peak to **−1 dBFS**, then applies Output level (default −6 dB). Positive output gain can still clip. A warning appears when samples need limiting; reduce Output level if shown. Preview volume also depends on your Windows output device and system volume.
 
 **Seamless loop** processes echo across the boundary and blends a 10 ms region on each side of the seam without adding silence or changing duration. Single-note loop layers form continuous beds and bypass their one-shot envelopes. Sequences repeat; use a duration that is a multiple of the full sequence length for a regular rhythmic cycle. Start times still delay layers within each cycle. All oscillator phases and movements are reconciled at the blended seam; this can slightly soften textures near the join.
 
@@ -128,10 +141,10 @@ The core tests can run independently using `dotnet test tests/NightmaresSound.Te
 
 ## Files and troubleshooting
 
-New recipes use schema version 2 and include the seed, configuration ID, all layer/effect controls, loop mode, output settings, shared musical settings, and an array of one to three instrument voices. Version 1 recipes migrate automatically; their instrument becomes one enabled voice with the original sound, and synthesis recipes retain their behavior. Older app versions cannot open schema 2 files. Invalid or unsupported files are rejected without replacing your current recipe. Saves and exports use a temporary file and replace the destination only after writing succeeds.
+New recipes use schema version 3 and include the seed, configuration ID, all layer/effect controls, loop mode, output settings, shared musical settings, and an array of one to three instrument voices. Versions 1 and 2 migrate automatically with their saved output gain. Version 1 instruments become one enabled voice with their original sound. Schema 3 also stores optional music composition, key, and tempo settings. Older app versions cannot open schema 3 files. Invalid or unsupported files are rejected without replacing your current recipe. Saves and exports use a temporary file and replace the destination only after writing succeeds.
 
 The last successful export folder is remembered in `%LOCALAPPDATA%/NightmaresSound/settings.json`. This preference is written only after a WAV export. No audio or recipe is saved there automatically.
 
 If playback fails because an output device is missing or disconnected, the app displays an error and keeps **WAV export** available. Restore/select your Windows output device and press Play to retry. Shared-mode playback may be converted to the device's mix format by Windows; the exported WAV keeps your chosen rate and channels. If a file cannot be written, select a writable folder or close the program locking that file.
 
-This version intentionally exports one sound or preset phrase at a time. It does not import samples, create full music arrangements, batch-export variations, or modify the game project.
+This version exports one sound, instrument phrase, or composed music loop at a time. It does not import samples, provide a custom score editor, batch-export variations, or modify the game project.

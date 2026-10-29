@@ -252,7 +252,7 @@ public sealed partial class DesktopTests
             vm.SimpleParameters[4].SliderValue = -12;
             vm.UndoCommand.Execute(null);
             Assert.Equal(5, vm.Current.PitchSemitones);
-            Assert.Equal(0, vm.Current.OutputDb);
+            Assert.Equal(-6, vm.Current.OutputDb);
             vm.UndoCommand.Execute(null);
             Assert.Equal(0, vm.Current.PitchSemitones);
             await WaitForRender(vm);

@@ -13,11 +13,11 @@ internal static class InstrumentRenderer
         return !token.IsCancellationRequested;
     }
 
-    private static bool MixVoice(double[] mix, SoundRecipe recipe, InstrumentVoiceSettings voice, int slot, CancellationToken token)
+    internal static bool MixVoice(double[] mix, SoundRecipe recipe, InstrumentVoiceSettings voice, int slot, CancellationToken token, IReadOnlyList<InstrumentNote>? scheduledNotes = null)
     {
-        var settings = InstrumentCatalog.ForVoice(recipe.Instrument!, voice);
+        var settings = InstrumentCatalog.ForVoice(recipe.Instrument ?? new InstrumentSettings(), voice);
         var definition = InstrumentCatalog.Get(settings.Id);
-        var notes = InstrumentCatalog.Notes(settings);
+        var notes = scheduledNotes ?? InstrumentCatalog.Notes(settings);
         // Preserve the original centered single-voice amplitude in stereo.
         double left = voice.Pan <= 0 ? 1 : Math.Cos(voice.Pan * Math.PI / 2);
         double right = voice.Pan >= 0 ? 1 : Math.Cos(-voice.Pan * Math.PI / 2);
@@ -44,7 +44,7 @@ internal static class InstrumentRenderer
                 destination %= totalFrames;
                 double t = (double)frame / recipe.SampleRate;
                 double vibrato = recipe.Effects.VibratoSemitones * Math.Sin(2 * Math.PI * recipe.Effects.VibratoHz * t);
-                if (definition.IsSustained && settings.Style == InstrumentStyle.Retro)
+                if (definition.Id != "organ" && definition.IsSustained && settings.Style == InstrumentStyle.Retro)
                     vibrato += .06 * Math.Min(1, t * 4) * Math.Sin(2 * Math.PI * 5.2 * t);
                 double frequency = hz * Math.Pow(2, vibrato / 12);
                 double noise = rng.Next() * 2 - 1;
@@ -64,7 +64,7 @@ internal static class InstrumentRenderer
                     value = Voice(settings.Id, phase, frequency, t, recipe.SampleRate, noise);
                     phase += frequency / recipe.SampleRate;
                 }
-                double attack = definition.Id == "fiddle" ? .07 : definition.Id == "recorder" ? .025 : .002;
+                double attack = definition.Id == "organ" ? .09 : definition.Id == "fiddle" ? .07 : definition.Id == "recorder" ? .025 : .002;
                 double envelope = Math.Min(1, t / attack);
                 if (!definition.IsSustained && audio is null)
                     envelope *= Math.Exp(-t * (definition.Id switch { "harp" => 1.7, "dulcimer" => 2.5, "frame-drum" => 10, "lute" => 5, _ => 3.5 }));
@@ -93,6 +93,7 @@ internal static class InstrumentRenderer
             if (hz * ratio >= rate * .44) break;
             double amplitude = id switch
             {
+                "organ" => harmonic switch { 1 => 1, 2 => .45, 3 => .16, 4 => .22, 6 => .07, 8 => .04, _ => 0 },
                 "recorder" => harmonic == 1 ? 1 : harmonic % 2 == 0 ? .035 / harmonic : .22 / harmonic,
                 "fiddle" => Math.Pow(harmonic, -1.1) * (.7 + .3 * Math.Cos(harmonic * 1.3)),
                 "harp" => Math.Pow(harmonic, -2) * Math.Exp(-t * harmonic * .25),

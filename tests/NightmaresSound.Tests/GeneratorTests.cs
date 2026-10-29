@@ -12,13 +12,13 @@ public sealed class GeneratorTests
     public static IEnumerable<object[]> ProfileIds => SoundCatalog.Profiles.Select(p => new object[] { p.Id });
 
     [Fact]
-    public void CatalogPreservesEffectCategoriesAndAddsSevenInstruments()
+    public void CatalogPreservesExistingPresetsAndAddsEffectsMusicAndOrgan()
     {
-        Assert.Equal(14, SoundCatalog.Categories.Count);
-        Assert.Equal(33, SoundCatalog.Profiles.Count);
-        Assert.Equal(33, SoundCatalog.Profiles.Select(p => p.Id).Distinct().Count());
-        Assert.Equal(7, SoundCatalog.Profiles.Count(p => p.CategoryId == "instruments"));
-        foreach (var category in SoundCatalog.Categories.Where(c => c.Id != "instruments"))
+        Assert.Equal(15, SoundCatalog.Categories.Count);
+        Assert.Equal(47, SoundCatalog.Profiles.Count);
+        Assert.Equal(47, SoundCatalog.Profiles.Select(p => p.Id).Distinct().Count());
+        Assert.Equal(8, SoundCatalog.Profiles.Count(p => p.CategoryId == "instruments"));
+        foreach (var category in SoundCatalog.Categories.Where(c => c.Id is not ("instruments" or "combat" or "teleport" or "enemy")))
             Assert.Equal(2, SoundCatalog.Profiles.Count(p => p.CategoryId == category.Id));
     }
 
@@ -32,7 +32,7 @@ public sealed class GeneratorTests
         Assert.Equal(first.Pcm16, second.Pcm16);
         Assert.Equal((int)Math.Round(recipe.DurationSeconds * recipe.SampleRate), first.FrameCount);
         Assert.True(double.IsFinite(first.PeakDb));
-        Assert.InRange(first.PeakDb, -1.01, -.99);
+        Assert.InRange(first.PeakDb, -7.01, -6.99);
         if (!recipe.Loop)
         {
             Assert.Equal(0, first.SampleAt(0));
@@ -154,7 +154,7 @@ public sealed class GeneratorTests
         var r = SoundCatalog.Create("clink");
         SoundRecipe[] invalid =
         [
-            r with { Version = 3 }, r with { DurationSeconds = double.NaN }, r with { DurationSeconds = 31 },
+            r with { Version = 99 }, r with { DurationSeconds = double.NaN }, r with { DurationSeconds = 31 },
             r with { SampleRate = 22050 }, r with { Channels = 3 }, r with { Name = "" },
             r with { CategoryId = "ui" }, r with { ConfigurationId = "missing" },
             r with { Layers = [] }, r with { Layers = null! }, r with { Effects = null! },
@@ -170,7 +170,7 @@ public sealed class GeneratorTests
             Assert.Throws<InvalidDataException>(() => RecipeFile.Deserialize(text));
         string json = RecipeFile.Serialize(r);
         Assert.Throws<InvalidDataException>(() => RecipeFile.Deserialize(json.Replace("\"Sine\"", "\"Unknown\"")));
-        Assert.Throws<InvalidDataException>(() => RecipeFile.Deserialize(json.Replace("\"Version\": 2", "\"UnknownField\": 1")));
+        Assert.Throws<InvalidDataException>(() => RecipeFile.Deserialize(json.Replace("\"Version\": 3", "\"UnknownField\": 1")));
     }
 
     [Fact]

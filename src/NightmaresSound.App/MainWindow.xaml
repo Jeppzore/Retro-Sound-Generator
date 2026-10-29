@@ -23,7 +23,7 @@
             <Grid Margin="0,3" ToolTip="{Binding TeachingDescription}" ToolTipService.ShowOnDisabled="True" MinHeight="32" local:Semantic.Concept="{Binding Concept}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="112" /><ColumnDefinition Width="*" MinWidth="45" />
-                    <ColumnDefinition Width="76" /><ColumnDefinition Width="37" />
+                    <ColumnDefinition Width="76" /><ColumnDefinition Width="37" /><ColumnDefinition Width="28" />
                 </Grid.ColumnDefinitions>
                 <Border BorderThickness="3,0,0,0" BorderBrush="{Binding RelativeSource={RelativeSource AncestorType=Grid}, Path=(local:Semantic.Accent)}" Padding="7,0,0,0">
                     <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontSize="12" />
@@ -35,6 +35,9 @@
                 <TextBox Grid.Column="2" Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=LostFocus, ValidatesOnNotifyDataErrors=True}"
                          AutomationProperties.Name="{Binding Label}" MinWidth="68" />
                 <TextBlock Foreground="{DynamicResource MutedBrush}" Grid.Column="3" Text="{Binding Unit}" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="11" />
+                <Button Grid.Column="4" Content="↶" Command="{Binding ResetCommand}" Visibility="{Binding IsChanged, Converter={StaticResource BooleanVisibility}}"
+                        IsEnabled="{Binding CanReset}" ToolTip="{Binding ResetHelp}" ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.Name="{Binding ResetName}" Padding="2" Margin="2,0,0,0" MinWidth="24" />
             </Grid>
         </DataTemplate>
     </Window.Resources>
@@ -106,6 +109,14 @@
                         </StackPanel>
                     </Border>
                     <TextBlock Text="{Binding ProfileDescription}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <GroupBox Header="Music · Medieval" Visibility="{Binding IsMusic, Converter={StaticResource BooleanVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="Eight bars · Dorian mode · fixed instrument arrangement" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <TextBlock Text="Key" Foreground="{DynamicResource PitchBrush}" />
+                            <ComboBox ItemsSource="{Binding MusicalKeys}" SelectedIndex="{Binding MusicKey, ValidatesOnExceptions=True}" AutomationProperties.Name="Music key" />
+                            <ContentControl Content="{Binding MusicTempoParameter}" />
+                        </StackPanel>
+                    </GroupBox>
                     <GroupBox Header="Instruments · Medieval" Visibility="{Binding IsInstrument, Converter={StaticResource BooleanVisibility}}">
                         <StackPanel>
                             <TextBlock Text="Voice 1 · shared key, scale, mode, and tempo below" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,6" />

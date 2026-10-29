@@ -50,6 +50,24 @@ public sealed class NumberParameter(string label, string unit, double min, doubl
 {
     private string? text, inputError;
     private bool refreshing;
+    private double startingValue = read();
+    public Action? BeforeReset { get; set; }
+    public bool IsChanged => Math.Abs(Value - startingValue) >= 1e-9;
+    public bool CanReset => IsChanged && IsEditable && startingValue >= Minimum && startingValue <= Maximum;
+    public string ResetName => $"Reset {Label} to {startingValue:G} {Unit}";
+    public string ResetHelp => CanReset || !IsChanged ? ResetName
+        : $"{ResetName}. The starting value is unavailable with the current settings.";
+    public ICommand ResetCommand => new UiCommand(() =>
+    {
+        if (!CanReset) return;
+        BeforeReset?.Invoke();
+        TryWrite(startingValue);
+    }, () => CanReset);
+    public void CaptureStartingValue() { startingValue = Value; NotifyReset(); }
+    private void NotifyReset()
+    {
+        Notify(nameof(IsChanged)); Notify(nameof(CanReset)); Notify(nameof(ResetName)); Notify(nameof(ResetHelp));
+    }
     public string Label { get; } = label;
     public string Unit { get; } = unit;
     public double Minimum => bounds?.Invoke().Minimum ?? min;
@@ -91,6 +109,7 @@ public sealed class NumberParameter(string label, string unit, double min, doubl
                 SetError(RangeMessage);
             else if (TryWrite(number)) text = null;
             Notify(nameof(Text));
+            NotifyReset();
         }
     }
 
@@ -120,6 +139,7 @@ public sealed class NumberParameter(string label, string unit, double min, doubl
             Notify();
             Notify(nameof(SliderValue));
             Notify(nameof(Text));
+            NotifyReset();
         }
     }
     public void Refresh()
@@ -133,6 +153,7 @@ public sealed class NumberParameter(string label, string unit, double min, doubl
             text = null; SetError(null);
             Notify(nameof(Minimum)); Notify(nameof(Maximum)); Notify(nameof(IsEditable));
             Notify(nameof(Value)); Notify(nameof(SliderValue)); Notify(nameof(Text));
+            NotifyReset();
         }
         finally { refreshing = previous; }
     }

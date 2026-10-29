@@ -14,7 +14,8 @@ public static class SoundCatalog
         new("teleport", "Teleporters and traversal"), new("quest", "NPCs, dialogue and quests"),
         new("profession", "Profession audio"), new("trade", "Trading and crafting"),
         new("inventory", "Inventory and equipment"), new("ui", "UI and menus"),
-        new("world", "World interactions"), new("instruments", "Instruments · Medieval")
+        new("world", "World interactions"), new("instruments", "Instruments · Medieval"),
+        new("music", "Music · Medieval")
     };
 
     public static IReadOnlyList<SoundProfile> Profiles { get; } = BuildProfiles();
@@ -116,6 +117,41 @@ public static class SoundCatalog
         Add("world", "mineral", "Mineral break", "A crunchy fracture with scattered mineral overtones.", .65, .8, 8500,
             [Noise(.8) with { Gate = .2 }, Tone(900, WaveSource.Triangle, .3) with { Notes = [0, -7, 5], NoteSeconds = .07, Sustain = 0 }, Tone(1567, level: .2) with { StartSeconds = .08, Sustain = 0 }],
             new() { Saturation = .3, DelayMix = .18, DelaySeconds = .065 });
+        Add("combat", "sword-swing", "Sword swing", "A fast, sharp metallic air cut.", .25, .75, 9500,
+            [Noise(.7) with { AttackSeconds = .025, Gate = .3, ReleaseSeconds = .07 }, Tone(1850, WaveSource.Triangle, .16) with { SweepSemitones = -30, Sustain = 0, Gate = .25 }]);
+        Add("combat", "club-swing", "Club swing", "Rounded heavy air with a low wooden body.", .38, .8, 1700,
+            [Noise(.8) with { AttackSeconds = .06, Gate = .4 }, Tone(115, WaveSource.Triangle, .4) with { SweepSemitones = -16, Sustain = 0 }]);
+        Add("combat", "axe-swing", "Axe swing", "A broad weighty air sweep with a steel edge.", .43, .85, 4800,
+            [Noise(.8) with { AttackSeconds = .08, Gate = .45 }, Tone(210, WaveSource.Triangle, .35) with { SweepSemitones = -24 }, Tone(2600, level: .1) with { StartSeconds = .05, Sustain = 0, Gate = .2 }]);
+        Add("combat", "player-damage", "Player taking damage", "A short body impact and descending retro hurt tone.", .42, .45, 3600,
+            [Tone(140, level: .7) with { SweepSemitones = -18, Sustain = 0, Gate = .2 }, Noise(.6) with { Gate = .1 }, Tone(390, WaveSource.Square, .25) with { StartSeconds = .03, SweepSemitones = -12, Gate = .35 }], new() { Saturation = .2 });
+        Add("combat", "poison-damage", "Poison damage", "Uneasy wet bubbles with a poisonous hiss.", .7, .45, 2400,
+            [Tone(190, level: .6) with { Notes = [0, 9, -3, 5], NoteSeconds = .12, SweepSemitones = 10, Gate = .35 }, Noise(.35) with { AttackSeconds = .03, Gate = .5 }], new() { TremoloHz = 8, TremoloDepth = .6, DelayMix = .15 });
+        Add("combat", "electricity-damage", "Electricity damage", "A short jagged shock with repeated electrical arcs.", .46, .55, 12500,
+            [Tone(1050, WaveSource.Sawtooth, .5) with { Notes = [0, -9, 6, -5], NoteSeconds = .055, SweepSemitones = -10, Gate = .45 }, Noise(.5) with { Gate = .25 }], new() { Saturation = .55, TremoloHz = 29, TremoloDepth = .85, DelaySeconds = .045, DelayMix = .2 });
+        Add("combat", "burn-damage", "Burn damage", "A crackling flare and low hot burst.", .62, .95, 6700,
+            [Noise(.85) with { AttackSeconds = .008, Sustain = .15, Gate = .45 }, Tone(95, WaveSource.Triangle, .35) with { SweepSemitones = -14, Sustain = 0 }], new() { Saturation = .4, TremoloHz = 27, TremoloDepth = .65 });
+        Add("combat", "frost-damage", "Frost damage", "Brittle icy crystals over a cold breath of noise.", .8, .35, 14000,
+            [Tone(1800, level: .4) with { Notes = [0, 7, 1, 12], NoteSeconds = .075, Sustain = 0, ReleaseSeconds = .25 }, Tone(2871, level: .18) with { Sustain = 0, ReleaseSeconds = .3 }, Noise(.4) with { AttackSeconds = .02, Gate = .25 }], new() { HighPassHz = 700, DelayMix = .24, DelaySeconds = .09 });
+        Add("teleport", "player-footstep", "Player footstep", "A weighty muted hard-surface step with a short scuff.", .19, .65, 2600,
+            [Tone(92, level: .65) with { SweepSemitones = -10, Sustain = 0, Gate = .15, ReleaseSeconds = .06 }, Noise(.65) with { Gate = .12, ReleaseSeconds = .04 }, Noise(.18) with { StartSeconds = .05, Gate = .25 }], durationVariation: .2, pitchVariation: 2);
+        Add("teleport", "enemy-footstep-small", "Small enemy footstep", "A tiny quick hard-surface patter for small enemies.", .11, .55, 4400,
+            [Tone(240, WaveSource.Triangle, .4) with { SweepSemitones = -8, Sustain = 0, Gate = .12, ReleaseSeconds = .025 }, Noise(.55) with { Gate = .1, ReleaseSeconds = .025 }], durationVariation: .2, pitchVariation: 3);
+        Add("enemy", "slime-squelch", "Slime squelch", "A wet elastic squelch with rounded bubbling pitch movement.", .6, .3, 2200,
+            [Tone(135, level: .7) with { Notes = [0, 12, -5], NoteSeconds = .13, SweepSemitones = 16, Gate = .5 }, Noise(.4) with { AttackSeconds = .025, Gate = .4 }], new() { TremoloHz = 11, TremoloDepth = .65, Saturation = .18 });
+        foreach (string composition in new[] { "soothing", "church" })
+        {
+            var music = new MusicSettings { CompositionId = composition, Tempo = composition == "soothing" ? 80 : 72 };
+            string name = composition == "soothing" ? "Soothing medieval" : "Medieval church";
+            var recipe = new SoundRecipe { CategoryId = "music", ConfigurationId = "music-" + composition,
+                Name = name, Music = music, Loop = true, NoiseAmount = .01,
+                DurationSeconds = MusicCatalog.Duration(music, true), Layers = [new() { Enabled = false }],
+                Effects = new() { LowPassHz = composition == "soothing" ? 8500 : 6500,
+                    DelayMix = composition == "soothing" ? .18 : .36, DelaySeconds = composition == "soothing" ? .375 : .625, DelayFeedback = .4 } };
+            items.Add(new(recipe.ConfigurationId, "music", name,
+                composition == "soothing" ? "An eight-bar Dorian retreat: harp, lute, and a gentle recorder melody."
+                : "An eight-bar Dorian church processional with organ-like melody, harmony, bass, and spacious echoes.", recipe, 0, 0));
+        }
         foreach (var instrument in InstrumentCatalog.All)
         {
             var settings = InstrumentCatalog.Defaults(instrument.Id);
@@ -152,6 +188,13 @@ public static class RecipeRandomizer
     public static SoundRecipe Randomize(SoundRecipe current, int seed)
     {
         RecipeValidator.Validate(current);
+        if (current.Music is not null)
+        {
+            var variation = new StableRandom(seed);
+            double cutoff = SoundCatalog.Profiles.First(p => p.Id == current.ConfigurationId).Default.Effects.LowPassHz;
+            return current with { Seed = seed, NoiseAmount = variation.Between(.005, .025),
+                Effects = current.Effects with { LowPassHz = cutoff * variation.Between(.92, 1.08) } };
+        }
         if (current.Instrument is not null)
         {
             var variation = new StableRandom(seed);

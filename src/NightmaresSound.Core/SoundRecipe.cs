@@ -41,7 +41,7 @@ public sealed record EffectSettings
 
 public sealed record SoundRecipe
 {
-    [JsonRequired] public int Version { get; init; } = 2;
+    [JsonRequired] public int Version { get; init; } = 3;
     [JsonRequired] public string CategoryId { get; init; } = "";
     [JsonRequired] public string ConfigurationId { get; init; } = "";
     public string Name { get; init; } = "Untitled";
@@ -49,12 +49,13 @@ public sealed record SoundRecipe
     public double DurationSeconds { get; init; } = 0.6;
     public double PitchSemitones { get; init; }
     public double NoiseAmount { get; init; } = 0.05;
-    public double OutputDb { get; init; }
+    public double OutputDb { get; init; } = -6;
     public bool Loop { get; init; }
     public int SampleRate { get; init; } = 44100;
     public int Channels { get; init; } = 1;
     public bool Normalize { get; init; } = true;
     public InstrumentSettings? Instrument { get; init; }
+    public MusicSettings? Music { get; init; }
     [JsonRequired] public LayerSettings[] Layers { get; init; } = [];
     [JsonRequired] public EffectSettings Effects { get; init; } = new();
 }
@@ -72,7 +73,7 @@ public static class RecipeFile
     public static string Serialize(SoundRecipe recipe)
     {
         RecipeValidator.Validate(recipe);
-        return JsonSerializer.Serialize(recipe with { Version = 2 }, Options);
+        return JsonSerializer.Serialize(recipe with { Version = 3 }, Options);
     }
 
     public static SoundRecipe Deserialize(string json)
@@ -92,6 +93,12 @@ public static class RecipeFile
                     instrument["Voices"] = new JsonArray(voice);
                 }
                 root["Version"] = 2;
+            }
+            if (node is JsonObject legacy && legacy["Version"] is JsonValue legacyVersion
+                && legacyVersion.TryGetValue<int>(out int legacyNumber) && legacyNumber == 2)
+            {
+                legacy["Version"] = 3;
+                if (!legacy.ContainsKey("OutputDb")) legacy["OutputDb"] = 0;
             }
             var recipe = node.Deserialize<SoundRecipe>(Options)
                 ?? throw new InvalidDataException("The recipe is empty.");
@@ -126,7 +133,7 @@ public static class RecipeValidator
     public static void Validate(SoundRecipe r)
     {
         ArgumentNullException.ThrowIfNull(r);
-        if (r.Version != 2) throw new InvalidDataException($"Recipe version {r.Version} is not supported.");
+        if (r.Version != 3) throw new InvalidDataException($"Recipe version {r.Version} is not supported.");
         var profile = SoundCatalog.Profiles.FirstOrDefault(p => p.Id == r.ConfigurationId);
         if (profile is null || profile.CategoryId != r.CategoryId)
             throw new InvalidDataException("The recipe category or starting configuration is unknown.");
@@ -136,6 +143,13 @@ public static class RecipeValidator
         Range(r.PitchSemitones, -36, 36, "Master pitch");
         Range(r.NoiseAmount, 0, 1, "Noise amount");
         Range(r.OutputDb, -60, 6, "Output level");
+        if (r.Music is not null)
+        {
+            MusicCatalog.Validate(r.Music);
+            if (r.Instrument is not null || r.CategoryId != "music" || r.ConfigurationId != "music-" + r.Music.CompositionId)
+                throw new InvalidDataException("Music must match its starting configuration and cannot include instrument settings.");
+        }
+        else if (r.CategoryId == "music") throw new InvalidDataException("Music settings are missing.");
         if (r.Instrument is not null)
         {
             InstrumentCatalog.Validate(r.Instrument);

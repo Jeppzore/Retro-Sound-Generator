@@ -23,11 +23,17 @@ public sealed class SoundRenderer
         RecipeValidator.Validate(recipe);
         if (cancellationToken.IsCancellationRequested) return null;
         int rate = recipe.SampleRate, channels = recipe.Channels;
-        int frames = (int)Math.Round((recipe.Instrument is null || recipe.Loop ? recipe.DurationSeconds
+        int frames = (int)Math.Round((recipe.Music is not null ? MusicCatalog.Duration(recipe.Music, recipe.Loop) : recipe.Instrument is null || recipe.Loop ? recipe.DurationSeconds
             : Math.Max(recipe.DurationSeconds, InstrumentCatalog.RequiredDuration(recipe.Instrument))) * rate);
         var mix = new double[frames * channels];
+        if (recipe.Music is not null)
+        {
+            var parts = MusicCatalog.Parts(recipe.Music);
+            for (int slot = 0; slot < parts.Count; slot++)
+                if (!InstrumentRenderer.MixVoice(mix, recipe, parts[slot].Voice, slot, cancellationToken, parts[slot].Notes)) return null;
+        }
         if (recipe.Instrument is not null && !InstrumentRenderer.Mix(mix, recipe, cancellationToken)) return null;
-        for (int layerIndex = 0; recipe.Instrument is null && layerIndex < recipe.Layers.Length; layerIndex++)
+        for (int layerIndex = 0; recipe.Instrument is null && recipe.Music is null && layerIndex < recipe.Layers.Length; layerIndex++)
         {
             var layer = recipe.Layers[layerIndex];
             if (!layer.Enabled || layer.Level == 0) continue;

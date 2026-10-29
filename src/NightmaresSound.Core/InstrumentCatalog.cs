@@ -37,7 +37,7 @@ public sealed record InstrumentSettings
 public sealed record InstrumentDefinition(string Id, string Name, string Description, double ReleaseSeconds)
 {
     public bool IsDrum => Id == "frame-drum";
-    public bool IsSustained => Id is "recorder" or "fiddle";
+    public bool IsSustained => Id is "recorder" or "fiddle" or "organ";
     public bool HasAcoustic => AcousticLibrary.Zones.Any(z => z.InstrumentId == Id);
     public InstrumentStyle[] Styles => HasAcoustic ? [InstrumentStyle.Retro, InstrumentStyle.Acoustic] : [InstrumentStyle.Retro];
     public InstrumentPhrase[] Phrases => IsDrum ? [InstrumentPhrase.March, InstrumentPhrase.Dance]
@@ -58,6 +58,7 @@ public static class InstrumentCatalog
         new("dulcimer", "Hammered dulcimer", "Bright hammer strikes and shimmering string overtones.", 1.8),
         new("recorder", "Recorder", "A breathy wooden flute voice for modal melodies.", .18),
         new("fiddle", "Fiddle", "A bowed string voice with a slow attack and gentle movement.", .3),
+        new("organ", "Organ", "Sustained pipe-like harmonics with a soft attack and release.", .8),
         new("frame-drum", "Frame drum", "A deep membrane hit with a dry hand transient.", .65)
     };
     public static string[] Keys { get; } = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];

@@ -45,10 +45,10 @@ public sealed class EnsembleTests
             foreach (string field in new[] { "Id", "Style", "Phrase", "Octave" }) group[field] = voice[field]!.DeepClone();
             group.Remove("Voices");
             var migrated = RecipeFile.Deserialize(root.ToJsonString());
-            Assert.Equal(2, migrated.Version);
+            Assert.Equal(3, migrated.Version);
             Assert.Single(migrated.Instrument!.Voices);
             Assert.Equal(new SoundRenderer().Render(recipe).Pcm16, new SoundRenderer().Render(migrated).Pcm16);
-            Assert.Equal(2, JsonNode.Parse(RecipeFile.Serialize(migrated))!["Version"]!.GetValue<int>());
+            Assert.Equal(3, JsonNode.Parse(RecipeFile.Serialize(migrated))!["Version"]!.GetValue<int>());
         }
         var synthesis = JsonNode.Parse(RecipeFile.Serialize(SoundCatalog.Create("clink")))!;
         synthesis["Version"] = 1;

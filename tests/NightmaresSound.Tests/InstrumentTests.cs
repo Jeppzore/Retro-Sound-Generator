@@ -20,7 +20,7 @@ public sealed class InstrumentTests
         var sound = renderer.Render(r);
         Assert.Equal(sound.Pcm16, renderer.Render(RecipeFile.Deserialize(RecipeFile.Serialize(r))).Pcm16);
         Assert.Equal((int)Math.Round(r.DurationSeconds * r.SampleRate), sound.FrameCount);
-        Assert.InRange(sound.PeakDb, -1.02, -.98);
+        Assert.InRange(sound.PeakDb, -7.02, -6.98);
         Assert.False(sound.WouldClip);
         Assert.Equal(0, sound.SampleAt(0));
         Assert.Equal(0, sound.SampleAt(sound.FrameCount - 1));

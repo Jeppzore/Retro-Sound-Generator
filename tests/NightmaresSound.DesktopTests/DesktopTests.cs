@@ -133,7 +133,7 @@ public sealed partial class DesktopTests
             content.Measure(new Size(width, height));
             content.Arrange(new Rect(0, 0, width, height));
             content.UpdateLayout();
-            var buttons = Descendants<Button>(content).Where(b => b.Command is not null).ToList();
+            var buttons = Descendants<Button>(content).Where(b => b.Command is not null && b.DataContext is not NumberParameter).ToList();
             Assert.Equal(8, buttons.Count);
             foreach (var button in buttons)
             {
