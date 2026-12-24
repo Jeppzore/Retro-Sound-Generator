@@ -54,6 +54,8 @@
                 <Button Content="_Save recipe" Command="{Binding SaveRecipeCommand}" ToolTip="Save settings as JSON (Ctrl+S)" />
                 <Button Content="_Open recipe" Command="{Binding OpenRecipeCommand}" Margin="0,0,14,6" ToolTip="Open saved settings (Ctrl+O)" />
                 <Button Content="_Export WAV" BorderBrush="{DynamicResource OutputBrush}" Command="{Binding ExportCommand}" FontWeight="Bold" ToolTip="Save the current sound as a 16-bit PCM WAV (Ctrl+E)" />
+                <Button Content="_Import audio" Click="ImportAudio" Margin="12,0,4,6" BorderBrush="{DynamicResource OutputBrush}" ToolTip="Edit MP3, M4A or WAV recordings"/>
+                <Button Content="Open project" Click="OpenAudioProject" ToolTip="Open a portable audio project"/>
             </WrapPanel>
             <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource OptionalText}" Foreground="{DynamicResource ErrorBrush}" FontWeight="Bold" Margin="0,0,0,5" />
         </StackPanel>

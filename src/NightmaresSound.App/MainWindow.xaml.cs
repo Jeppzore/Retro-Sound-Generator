@@ -45,6 +45,18 @@ public partial class MainWindow : Window
     }
 
     private static bool IsSliderKey(Key key) => key is Key.Left or Key.Right or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End;
+    private void ImportAudio(object sender, RoutedEventArgs e) => OpenStudio(false);
+    private void OpenAudioProject(object sender, RoutedEventArgs e) => OpenStudio(true);
+    private void OpenStudio(bool project)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = project ? "Audio project|*.nsproj" : "Audio recordings|*.mp3;*.m4a;*.wav"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        if (viewModel.StopCommand.CanExecute(null)) viewModel.StopCommand.Execute(null);
+        new ImportStudio(dialog.FileName, project) { Owner = this }.ShowDialog();
+    }
     private static Slider? FindSlider(DependencyObject? node)
     {
         while (node is Visual)

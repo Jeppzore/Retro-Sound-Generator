@@ -46,7 +46,12 @@ public sealed record InstrumentDefinition(string Id, string Name, string Descrip
         : [InstrumentPhrase.Ascending, InstrumentPhrase.Descending];
 }
 
-public sealed record InstrumentNote(double StartSeconds, double GateSeconds, int MidiNote, double Velocity);
+public sealed record InstrumentNote(double StartSeconds, double GateSeconds, int MidiNote, double Velocity)
+{
+    // Relative loudness along an imported note. Resizing the gate stretches this contour with it.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public byte[]? Dynamics { get; init; }
+}
 
 public static class InstrumentCatalog
 {

@@ -2,7 +2,25 @@
 
 A local Windows desktop sound generator for the 2D game **Nightmares**, written in C# and WPF on .NET 10. Create stylized retro and textured effects, evolving cues, and procedural ambience loops, then export **signed 16-bit PCM WAV** files.
 
-The app starts silently and writes no audio files until you choose **Export WAV**. It needs no account or network connection after installation. Version 1.2.1 adds up to three medieval instrument voices and strengthens slider refresh and interrupted-gesture handling. The dark studio interface retains its educational colors, with bundled CC0 acoustic recordings for four instruments.
+The app starts silently. Save a project to keep an editable recording or export a WAV for playback. Editing and enhancement work offline without an account or a model download.
+
+## Import and edit recordings
+
+1. Select **Import audio** and choose an MP3, M4A or WAV file. Windows Media Foundation decodes it in memory. MP3 and AAC in M4A are tested. Other encodings such as ALAC depend on installed Windows codecs. Use mono or stereo audio up to 256 MB and 30 minutes. Internal editing uses 44.1 kHz stereo.
+2. Drag on the source waveform or enter start and end times in seconds and click **Set range**. Use **Whole recording** to reset the range. Zoom with + and −. Scroll over a zoomed waveform to pan. Click within the range to move playback without changing export boundaries.
+3. Use **Mix & effects** to change pitch, playback speed, brightness, modulation, echo, and output level. Link pitch and speed for traditional sample playback. Press F5 to render and hear your edits, or **Hear original** for the unprocessed selection. Esc stops playback or cancels an active job.
+4. Choose **Export WAV** to write the selected result at 44.1 or 48 kHz, mono or stereo, 16-bit PCM. Playback and export use the same rendered samples. Loop exports one cycle. The completed preview is held in memory and limited to 512 MB. Choose a shorter section if slowing a long recording would exceed that limit.
+5. **Save project** stores an editable `.nsproj` archive. Select **Open project** to restore it. Each project includes the full original audio, range, enhancement settings, effects and mix. Share a WAV if you only want to share the result. JSON recipes still use Save recipe and Open recipe.
+
+### Enhance Audio
+
+Click **Enhance Audio** to check the selected range or the entire recording. Importing alone does not run analysis. The studio works directly on the original stereo audio, including voices. It looks for steady noise in quiet passages, weak high or low frequencies, uneven levels, repeated sharp crackles and clipped peaks. It only suggests corrections it has evidence for. Some recordings need no changes. Severe distortion and missing detail cannot be recovered reliably.
+
+- **Strength** scales the suggested corrections. Set it to 0% to bypass them or use the reset arrow to return to the recommendation. Changing strength reuses the analysis.
+- **Before** and **After** loop up to eight seconds starting at the selection start or your chosen playback point. Click either button to start, then switch without restarting. Both versions use your manual edits. The preview turns down the louder version to help you compare them. Press Esc or Stop to finish.
+- **Play** and **Export WAV** use the current enhancement strength and mix for the selected range. Listening to Before has no effect on export. Check the output gain before saving.
+- The purple line marks the analyzed range. A smaller selection inside it uses the same corrections. Extending beyond it pauses enhancement. Click **Enhance Audio** again to replace the analysis with one for the new selection. Undo restores the previous edit.
+- Older projects with Medieval Conversion data cannot be opened, even if saved in Original mode. Import the original audio again. Ordinary projects without conversion data still open. The standalone medieval instrument and music presets remain available.
 
 See [1.2.1 release notes](RELEASE-NOTES-1.2.1.md) for verified fixes, test results, and remaining verification limits.
 
@@ -35,7 +53,7 @@ Acoustic playback uses the nearest recorded pitch and permits at most four semit
 
 Changing a note, octave, mode, scale, or phrase while looping checks every enabled acoustic voice before applying the edit. An out-of-range selection restores the last valid selection, identifies the affected voice, and keeps the current loop playing. Expected acoustic range rejections do not throw through UI bindings or interrupt the debugger.
 
-The bank contains 23 processed samples (mono PCM16, up to four seconds each). Original creators, pinned source URLs, source and bundled SHA-256 hashes, mappings, processing notes, and original CC0 licenses are retained in `src/NightmaresSound.Core/Samples`. Samples are embedded for offline and single-file operation. See [third-party notices](THIRD-PARTY-NOTICES.md). To regenerate the bank with Python 3 and network access, run `python scripts/bundle-instruments.py`. A custom sequencer and sample importer are outside this release.
+The bank contains 23 processed samples (mono PCM16, up to four seconds each). Original creators, pinned source URLs, source and bundled SHA-256 hashes, mappings, processing notes, and original CC0 licenses are retained in `src/NightmaresSound.Core/Samples`. Samples are embedded for offline and single-file operation. See [third-party notices](THIRD-PARTY-NOTICES.md). To regenerate the bank with Python 3 and network access, run `python scripts/bundle-instruments.py`.
 
 ## Run
 
@@ -147,4 +165,8 @@ The last successful export folder is remembered in `%LOCALAPPDATA%/NightmaresSou
 
 If playback fails because an output device is missing or disconnected, the app displays an error and keeps **WAV export** available. Restore/select your Windows output device and press Play to retry. Shared-mode playback may be converted to the device's mix format by Windows; the exported WAV keeps your chosen rate and channels. If a file cannot be written, select a writable folder or close the program locking that file.
 
-This version exports one sound, instrument phrase, or composed music loop at a time. It does not import samples, provide a custom score editor, batch-export variations, or modify the game project.
+The generator exports one result at a time. It does not modify the game project.
+
+### Recording studio tests
+
+The decoder tests use a bundled CC0 harp sample. Enhancement tests run offline and check individual corrections, preservation of the original, loop switching, loudness matching, export and project compatibility.

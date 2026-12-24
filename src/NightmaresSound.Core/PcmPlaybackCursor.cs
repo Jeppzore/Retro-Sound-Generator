@@ -1,9 +1,9 @@
 namespace NightmaresSound.Core;
 
 /// <summary>Streams the exported bytes, wrapping without inserting padding between loop cycles.</summary>
-public sealed class PcmPlaybackCursor(RenderedSound sound, bool loop)
+public sealed class PcmPlaybackCursor(RenderedSound sound, bool loop, int startFrame = 0)
 {
-    private int position;
+    private int position = Math.Clamp(startFrame, 0, sound.FrameCount) * 2 * sound.Channels;
     public int Read(Span<byte> destination)
     {
         int count = destination.Length - destination.Length % (2 * sound.Channels);

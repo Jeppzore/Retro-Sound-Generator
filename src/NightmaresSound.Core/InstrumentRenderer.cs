@@ -66,6 +66,12 @@ internal static class InstrumentRenderer
                 }
                 double attack = definition.Id == "organ" ? .09 : definition.Id == "fiddle" ? .07 : definition.Id == "recorder" ? .025 : .002;
                 double envelope = Math.Min(1, t / attack);
+                if (note.Dynamics is { Length: > 1 } curve)
+                {
+                    double point = Math.Min(1, t / note.GateSeconds) * (curve.Length - 1);
+                    int index = Math.Min((int)point, curve.Length - 2);
+                    envelope *= (curve[index] + (curve[index + 1] - curve[index]) * (point - index)) / 255;
+                }
                 if (!definition.IsSustained && audio is null)
                     envelope *= Math.Exp(-t * (definition.Id switch { "harp" => 1.7, "dulcimer" => 2.5, "frame-drum" => 10, "lute" => 5, _ => 3.5 }));
                 if (t > note.GateSeconds)

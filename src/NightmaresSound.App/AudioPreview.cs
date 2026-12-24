@@ -3,12 +3,19 @@ using NightmaresSound.Core;
 
 namespace NightmaresSound.App;
 
-public sealed class PcmLoopProvider(RenderedSound sound, bool loop) : IWaveProvider
+public sealed class PcmLoopProvider(RenderedSound sound, bool loop, int startFrame = 0) : IWaveProvider
 {
-    private readonly PcmPlaybackCursor cursor = new(sound, loop);
+    private readonly PcmPlaybackCursor cursor = new(sound, loop, startFrame);
     public WaveFormat WaveFormat { get; } = new(sound.SampleRate, 16, sound.Channels);
     public int Read(Span<byte> buffer) => cursor.Read(buffer);
     public int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+}
+
+sealed class ComparisonProvider(ComparisonLoop loop) : IWaveProvider
+{
+    public WaveFormat WaveFormat { get; } = new(loop.SampleRate, 16, loop.Channels);
+    public int Read(Span<byte> buffer) => loop.Read(buffer);
+    public int Read(byte[] buffer, int offset, int count) => loop.Read(buffer.AsSpan(offset, count));
 }
 
 public interface IAudioPreview : IDisposable
@@ -23,7 +30,13 @@ public sealed class AudioPreview : IAudioPreview
     private IWavePlayer? player;
     public event Action<string?>? Stopped;
 
-    public void Play(RenderedSound sound, bool loop)
+    public void Play(RenderedSound sound, bool loop) => Play(sound, loop, 0);
+
+    public void Play(RenderedSound sound, bool loop, int startFrame) => Start(new PcmLoopProvider(sound, loop, startFrame));
+
+    public void Play(ComparisonLoop comparison) => Start(new ComparisonProvider(comparison));
+
+    void Start(IWaveProvider provider)
     {
         Stop();
         IWavePlayer? device = null;
@@ -40,7 +53,7 @@ public sealed class AudioPreview : IAudioPreview
                 catch (Exception ex) { message ??= ex.Message; }
                 Stopped?.Invoke(message);
             };
-            device.Init(new PcmLoopProvider(sound, loop));
+            device.Init(provider);
             device.Play();
         }
         catch

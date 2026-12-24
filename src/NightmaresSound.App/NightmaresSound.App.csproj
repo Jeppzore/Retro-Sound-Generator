@@ -7,6 +7,7 @@
     <Version>1.2.1</Version>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="NightmaresSound.DesktopTests" />
     <ProjectReference Include="../NightmaresSound.Core/NightmaresSound.Core.csproj" />
     <PackageReference Include="NAudio.Wasapi" Version="3.1.0" />
     <None Include="../../LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

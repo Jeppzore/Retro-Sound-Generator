@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Recording studio
+
+- [SoundTouch.Net 2.3.2](https://github.com/owoudenberg/soundtouch.net) by Olaf Woudenberg, based on SoundTouch by Olli Parviainen. Distributed under LGPL 2.1 or later. See `Licenses/SoundTouch.txt` and the [NuGet package](https://www.nuget.org/packages/SoundTouch.Net/2.3.2).
+
 ## Bundled acoustic instruments — CC0 1.0
 
 Harp (folk harp), recorder (bass recorder), and frame drum recordings originate
@@ -29,7 +33,7 @@ are included.
 
 ## NAudio 3.1.0
 
-This application uses NAudio.Core and NAudio.Wasapi for Windows playback.
+This application uses NAudio.Core and NAudio.Wasapi for audio analysis, decoding and Windows playback.
 Source and license: https://github.com/naudio/NAudio
 
 Copyright 2020 Mark Heath
